@@ -10,7 +10,6 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 
@@ -30,8 +29,30 @@ public class MainActivity extends Activity {
             "Tengah Atas"
     };
 
+    private static final String[] COLOR_NAMES = {
+            "Hijau (BB Classic)",
+            "Hijau Redup",
+            "Merah",
+            "Biru Muda",
+            "Biru Tua",
+            "Kuning / Amber",
+            "Ungu",
+            "Putih"
+    };
+
+    private static final String[] COLOR_HEX_VALUES = {
+            "#00FF33",
+            "#00AA22",
+            "#FF1111",
+            "#00BFFF",
+            "#1E6CFF",
+            "#FFCC00",
+            "#C84BFF",
+            "#FFFFFF"
+    };
+
     private Spinner spPosition;
-    private EditText etColorStandby, etColorWa, etColorGmail, etColorTg, etColorSms;
+    private Spinner spColorStandby, spColorWa, spColorGmail, spColorTg, spColorSms;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,15 +67,23 @@ public class MainActivity extends Activity {
         Button btnResetStandby = findViewById(R.id.btnResetStandby);
 
         spPosition = findViewById(R.id.spPosition);
-        etColorStandby = findViewById(R.id.etColorStandby);
-        etColorWa = findViewById(R.id.etColorWa);
-        etColorGmail = findViewById(R.id.etColorGmail);
-        etColorTg = findViewById(R.id.etColorTg);
-        etColorSms = findViewById(R.id.etColorSms);
+        spColorStandby = findViewById(R.id.spColorStandby);
+        spColorWa = findViewById(R.id.spColorWa);
+        spColorGmail = findViewById(R.id.spColorGmail);
+        spColorTg = findViewById(R.id.spColorTg);
+        spColorSms = findViewById(R.id.spColorSms);
 
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(
+        ArrayAdapter<String> posAdapter = new ArrayAdapter<>(
                 this, android.R.layout.simple_spinner_dropdown_item, POSITIONS);
-        spPosition.setAdapter(adapter);
+        spPosition.setAdapter(posAdapter);
+
+        ArrayAdapter<String> colorAdapter = new ArrayAdapter<>(
+                this, android.R.layout.simple_spinner_dropdown_item, COLOR_NAMES);
+        spColorStandby.setAdapter(colorAdapter);
+        spColorWa.setAdapter(colorAdapter);
+        spColorGmail.setAdapter(colorAdapter);
+        spColorTg.setAdapter(colorAdapter);
+        spColorSms.setAdapter(colorAdapter);
 
         loadSavedSettings();
 
@@ -94,7 +123,7 @@ public class MainActivity extends Activity {
                 return;
             }
 
-            String waHex = normalizeHex(etColorWa.getText().toString().trim(), "#00FF33");
+            String waHex = getHexAtIndex(spColorWa.getSelectedItemPosition(), "#00FF33");
             int testColor;
             try {
                 testColor = Color.parseColor(waHex);
@@ -136,30 +165,20 @@ public class MainActivity extends Activity {
         if (posIndex >= 0 && posIndex < POSITIONS.length) {
             spPosition.setSelection(posIndex);
         }
-        etColorStandby.setText(prefs.getString(KEY_COLOR_STANDBY, "#005511"));
-        etColorWa.setText(prefs.getString(KEY_COLOR_WA, "#00FF33"));
-        etColorGmail.setText(prefs.getString(KEY_COLOR_GMAIL, "#FF1111"));
-        etColorTg.setText(prefs.getString(KEY_COLOR_TG, "#00BFFF"));
-        etColorSms.setText(prefs.getString(KEY_COLOR_SMS, "#FFCC00"));
+
+        spColorStandby.setSelection(findColorIndex(prefs.getString(KEY_COLOR_STANDBY, "#00AA22"), 1));
+        spColorWa.setSelection(findColorIndex(prefs.getString(KEY_COLOR_WA, "#00FF33"), 0));
+        spColorGmail.setSelection(findColorIndex(prefs.getString(KEY_COLOR_GMAIL, "#FF1111"), 2));
+        spColorTg.setSelection(findColorIndex(prefs.getString(KEY_COLOR_TG, "#00BFFF"), 3));
+        spColorSms.setSelection(findColorIndex(prefs.getString(KEY_COLOR_SMS, "#FFCC00"), 5));
     }
 
     private void saveSettings() {
-        String standbyHex = normalizeHex(etColorStandby.getText().toString().trim(), "#005511");
-        String waHex = normalizeHex(etColorWa.getText().toString().trim(), "#00FF33");
-        String gmailHex = normalizeHex(etColorGmail.getText().toString().trim(), "#FF1111");
-        String tgHex = normalizeHex(etColorTg.getText().toString().trim(), "#00BFFF");
-        String smsHex = normalizeHex(etColorSms.getText().toString().trim(), "#FFCC00");
-
-        try {
-            Color.parseColor(standbyHex);
-            Color.parseColor(waHex);
-            Color.parseColor(gmailHex);
-            Color.parseColor(tgHex);
-            Color.parseColor(smsHex);
-        } catch (IllegalArgumentException e) {
-            Toast.makeText(this, "Format HEX tidak valid (contoh: #00FF33)", Toast.LENGTH_SHORT).show();
-            return;
-        }
+        String standbyHex = getHexAtIndex(spColorStandby.getSelectedItemPosition(), "#00AA22");
+        String waHex = getHexAtIndex(spColorWa.getSelectedItemPosition(), "#00FF33");
+        String gmailHex = getHexAtIndex(spColorGmail.getSelectedItemPosition(), "#FF1111");
+        String tgHex = getHexAtIndex(spColorTg.getSelectedItemPosition(), "#00BFFF");
+        String smsHex = getHexAtIndex(spColorSms.getSelectedItemPosition(), "#FFCC00");
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         prefs.edit()
@@ -170,12 +189,6 @@ public class MainActivity extends Activity {
                 .putString(KEY_COLOR_TG, tgHex)
                 .putString(KEY_COLOR_SMS, smsHex)
                 .apply();
-
-        etColorStandby.setText(standbyHex);
-        etColorWa.setText(waHex);
-        etColorGmail.setText(gmailHex);
-        etColorTg.setText(tgHex);
-        etColorSms.setText(smsHex);
 
         Intent intent = new Intent(this, LedOverlayService.class);
         intent.setAction("UPDATE_LED");
@@ -188,8 +201,22 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "Pengaturan posisi & warna tersimpan", Toast.LENGTH_SHORT).show();
     }
 
-    private String normalizeHex(String input, String fallback) {
-        if (input.isEmpty()) return fallback;
-        return input.startsWith("#") ? input : "#" + input;
+    private int findColorIndex(String hex, int defaultIndex) {
+        if (hex == null) return defaultIndex;
+        String clean = hex.trim().toUpperCase();
+        if (!clean.startsWith("#")) clean = "#" + clean;
+        for (int i = 0; i < COLOR_HEX_VALUES.length; i++) {
+            if (COLOR_HEX_VALUES[i].equalsIgnoreCase(clean)) {
+                return i;
+            }
+        }
+        return defaultIndex;
+    }
+
+    private String getHexAtIndex(int index, String fallback) {
+        if (index >= 0 && index < COLOR_HEX_VALUES.length) {
+            return COLOR_HEX_VALUES[index];
+        }
+        return fallback;
     }
 }
