@@ -8,6 +8,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.SharedPreferences;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -31,14 +32,18 @@ public class LedOverlayService extends Service {
     private boolean ledStateOn = false;
     private int offsetX = 0;
     private int offsetY = 0;
+    private int ledPositionIndex = 0;
     private final Random random = new Random();
 
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (Intent.ACTION_SCREEN_OFF.equals(intent.getAction())) {
+            if (intent == null) return;
+            String action = intent.getAction();
+            if (Intent.ACTION_SCREEN_OFF.equals(action)) {
+                reloadPositionFromPrefs();
                 showLedOverlay();
-            } else if (Intent.ACTION_SCREEN_ON.equals(intent.getAction()) || Intent.ACTION_USER_PRESENT.equals(intent.getAction())) {
+            } else if (Intent.ACTION_SCREEN_ON.equals(action) || Intent.ACTION_USER_PRESENT.equals(action)) {
                 hideLedOverlay();
             }
         }
@@ -75,6 +80,7 @@ public class LedOverlayService extends Service {
     public void onCreate() {
         super.onCreate();
         startForegroundNotification();
+        reloadPositionFromPrefs();
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
         IntentFilter filter = new IntentFilter();
@@ -82,6 +88,11 @@ public class LedOverlayService extends Service {
         filter.addAction(Intent.ACTION_SCREEN_ON);
         filter.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(screenReceiver, filter);
+    }
+
+    private void reloadPositionFromPrefs() {
+        SharedPreferences prefs = getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
+        ledPositionIndex = prefs.getInt(MainActivity.KEY_POS, 0);
     }
 
     private void showLedOverlay() {
@@ -136,6 +147,7 @@ public class LedOverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        reloadPositionFromPrefs();
         if (intent != null && "UPDATE_LED".equals(intent.getAction()) && isOverlayShowing) {
             handler.removeCallbacks(blinkRunnable);
             ledStateOn = false;
@@ -164,6 +176,18 @@ public class LedOverlayService extends Service {
             super(context);
         }
 
+        private float resolveCenterX(int width) {
+            switch (ledPositionIndex) {
+                case 1:
+                    return 140f + offsetX;          // Kiri Atas
+                case 2:
+                    return (width / 2f) + offsetX;  // Tengah Atas
+                case 0:
+                default:
+                    return width - 140f + offsetX;  // Kanan Atas
+            }
+        }
+
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
@@ -175,7 +199,7 @@ public class LedOverlayService extends Service {
                     ? LedNotificationService.activeLedColor
                     : Color.parseColor("#005511");
 
-            float cx = getWidth() - 140f + offsetX;
+            float cx = resolveCenterX(getWidth());
             float cy = 130f + offsetY;
 
             glowPaint.setColor(color);
