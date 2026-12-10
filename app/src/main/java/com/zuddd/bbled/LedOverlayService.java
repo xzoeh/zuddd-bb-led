@@ -17,6 +17,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -24,17 +25,19 @@ import java.util.Random;
 
 public class LedOverlayService extends Service {
 
+    private static final String DEFAULT_STANDBY_HEX = "#005511";
+
     private WindowManager windowManager;
     private LedCanvasView ledView;
     private boolean isOverlayShowing = false;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    // 0: nyala blink 1, 1: mati jeda pendek, 2: nyala blink 2, 3: mati jeda panjang
     private int blinkStep = 0;
     private boolean ledStateOn = false;
     private int offsetX = 0;
     private int offsetY = 0;
     private int ledPositionIndex = 0;
+    private int standbyColor = Color.parseColor(DEFAULT_STANDBY_HEX);
     private final Random random = new Random();
 
     private final BroadcastReceiver screenReceiver = new BroadcastReceiver() {
@@ -43,7 +46,7 @@ public class LedOverlayService extends Service {
             if (intent == null) return;
             String action = intent.getAction();
             if (Intent.ACTION_SCREEN_OFF.equals(action)) {
-                reloadPositionFromPrefs();
+                reloadSettingsFromPrefs();
                 showLedOverlay();
             } else if (Intent.ACTION_SCREEN_ON.equals(action) || Intent.ACTION_USER_PRESENT.equals(action)) {
                 hideLedOverlay();
@@ -61,7 +64,6 @@ public class LedOverlayService extends Service {
 
             switch (blinkStep) {
                 case 0:
-                    // Kedipan pertama nyala
                     ledStateOn = true;
                     offsetX = random.nextInt(16) - 8;
                     offsetY = random.nextInt(16) - 8;
@@ -70,14 +72,12 @@ public class LedOverlayService extends Service {
                     break;
 
                 case 1:
-                    // Jeda mati singkat sebelum kedipan kedua
                     ledStateOn = false;
                     nextDelay = isMessage ? 140L : 130L;
                     blinkStep = 2;
                     break;
 
                 case 2:
-                    // Kedipan kedua nyala (pakai offset yang sama agar pasangan double-blink rapi)
                     ledStateOn = true;
                     nextDelay = isMessage ? 140L : 110L;
                     blinkStep = 3;
@@ -85,7 +85,6 @@ public class LedOverlayService extends Service {
 
                 case 3:
                 default:
-                    // Jeda mati panjang sebelum siklus double-blink berikutnya
                     ledStateOn = false;
                     nextDelay = isMessage ? 1200L : 4500L;
                     blinkStep = 0;
@@ -104,7 +103,7 @@ public class LedOverlayService extends Service {
     public void onCreate() {
         super.onCreate();
         startForegroundNotification();
-        reloadPositionFromPrefs();
+        reloadSettingsFromPrefs();
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
 
         IntentFilter filter = new IntentFilter();
@@ -114,9 +113,23 @@ public class LedOverlayService extends Service {
         registerReceiver(screenReceiver, filter);
     }
 
-    private void reloadPositionFromPrefs() {
+    private void reloadSettingsFromPrefs() {
         SharedPreferences prefs = getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
         ledPositionIndex = prefs.getInt(MainActivity.KEY_POS, 0);
+        String hex = prefs.getString(MainActivity.KEY_COLOR_STANDBY, DEFAULT_STANDBY_HEX);
+        standbyColor = parseSafeColor(hex, DEFAULT_STANDBY_HEX);
+    }
+
+    private int parseSafeColor(String hex, String fallbackHex) {
+        try {
+            String clean = (hex == null || hex.trim().isEmpty()) ? fallbackHex : hex.trim();
+            if (!clean.startsWith("#")) {
+                clean = "#" + clean;
+            }
+            return Color.parseColor(clean);
+        } catch (IllegalArgumentException e) {
+            return Color.parseColor(fallbackHex);
+        }
     }
 
     private void resetBlinkCycle() {
@@ -127,34 +140,45 @@ public class LedOverlayService extends Service {
     }
 
     private void showLedOverlay() {
-        if (isOverlayShowing) return;
+        if (isOverlayShowing || windowManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
+            return;
+        }
 
-        ledView = new LedCanvasView(this);
-        int layoutFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-                : WindowManager.LayoutParams.TYPE_PHONE;
+        try {
+            ledView = new LedCanvasView(this);
+            int layoutFlag = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                    ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+                    : WindowManager.LayoutParams.TYPE_PHONE;
 
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.MATCH_PARENT,
-                WindowManager.LayoutParams.MATCH_PARENT,
-                layoutFlag,
-                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                        | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
-                PixelFormat.OPAQUE
-        );
-        params.gravity = Gravity.TOP | Gravity.START;
+            WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    layoutFlag,
+                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                            | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
+                    PixelFormat.OPAQUE
+            );
+            params.gravity = Gravity.TOP | Gravity.START;
 
-        windowManager.addView(ledView, params);
-        isOverlayShowing = true;
-        resetBlinkCycle();
+            windowManager.addView(ledView, params);
+            isOverlayShowing = true;
+            resetBlinkCycle();
+        } catch (Exception e) {
+            isOverlayShowing = false;
+            ledView = null;
+        }
     }
 
     private void hideLedOverlay() {
         handler.removeCallbacks(blinkRunnable);
-        if (isOverlayShowing && ledView != null) {
-            windowManager.removeView(ledView);
+        if (isOverlayShowing && ledView != null && windowManager != null) {
+            try {
+                windowManager.removeView(ledView);
+            } catch (Exception ignored) {
+            }
             ledView = null;
             isOverlayShowing = false;
         }
@@ -162,12 +186,18 @@ public class LedOverlayService extends Service {
 
     private void startForegroundNotification() {
         String channelId = "zuddd_led_channel";
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && nm != null) {
             NotificationChannel channel = new NotificationChannel(
-                    channelId, "Zuddd BB LED Service", NotificationManager.IMPORTANCE_MIN);
-            getSystemService(NotificationManager.class).createNotificationChannel(channel);
+                    channelId, "Zuddd BB LED Service", NotificationManager.IMPORTANCE_LOW);
+            nm.createNotificationChannel(channel);
         }
-        Notification notification = new Notification.Builder(this, channelId)
+
+        Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(this, channelId)
+                : new Notification.Builder(this);
+
+        Notification notification = builder
                 .setContentTitle("Zuddd BB LED Aktif")
                 .setContentText("Memantau status standby & pesan masuk")
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
@@ -177,9 +207,19 @@ public class LedOverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        reloadPositionFromPrefs();
-        if (intent != null && "UPDATE_LED".equals(intent.getAction()) && isOverlayShowing) {
-            resetBlinkCycle();
+        startForegroundNotification();
+        reloadSettingsFromPrefs();
+        if (intent != null) {
+            String action = intent.getAction();
+            if ("TEST_LED".equals(action)) {
+                if (!isOverlayShowing) {
+                    showLedOverlay();
+                } else {
+                    resetBlinkCycle();
+                }
+            } else if ("UPDATE_LED".equals(action) && isOverlayShowing) {
+                resetBlinkCycle();
+            }
         }
         return START_STICKY;
     }
@@ -187,7 +227,10 @@ public class LedOverlayService extends Service {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        unregisterReceiver(screenReceiver);
+        try {
+            unregisterReceiver(screenReceiver);
+        } catch (Exception ignored) {
+        }
         hideLedOverlay();
     }
 
@@ -207,12 +250,12 @@ public class LedOverlayService extends Service {
         private float resolveCenterX(int width) {
             switch (ledPositionIndex) {
                 case 1:
-                    return 140f + offsetX;          // Kiri Atas
+                    return 140f + offsetX;
                 case 2:
-                    return (width / 2f) + offsetX;  // Tengah Atas
+                    return (width / 2f) + offsetX;
                 case 0:
                 default:
-                    return width - 140f + offsetX;  // Kanan Atas
+                    return width - 140f + offsetX;
             }
         }
 
@@ -225,7 +268,7 @@ public class LedOverlayService extends Service {
 
             int color = LedNotificationService.hasUnreadMessage
                     ? LedNotificationService.activeLedColor
-                    : Color.parseColor("#005511");
+                    : standbyColor;
 
             float cx = resolveCenterX(getWidth());
             float cy = 130f + offsetY;
