@@ -21,6 +21,7 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import java.util.Random;
 
@@ -38,6 +39,8 @@ public class LedOverlayService extends Service {
     private int offsetX = 0;
     private int offsetY = 0;
     private int ledPositionIndex = 0;
+    private int customXPct = 15;
+    private int customYPct = 3;
     private int standbyColor = Color.parseColor(DEFAULT_STANDBY_HEX);
     private final Random random = new Random();
 
@@ -66,28 +69,28 @@ public class LedOverlayService extends Service {
             switch (blinkStep) {
                 case 0:
                     ledStateOn = true;
-                    offsetX = random.nextInt(16) - 8;
-                    offsetY = random.nextInt(16) - 8;
-                    nextDelay = isMessage ? 140L : 130L;
+                    offsetX = random.nextInt(9) - 4;
+                    offsetY = random.nextInt(7) - 3;
+                    nextDelay = isMessage ? 140L : 140L;
                     blinkStep = 1;
                     break;
 
                 case 1:
                     ledStateOn = false;
-                    nextDelay = isMessage ? 140L : 140L;
+                    nextDelay = isMessage ? 140L : 150L;
                     blinkStep = 2;
                     break;
 
                 case 2:
                     ledStateOn = true;
-                    nextDelay = isMessage ? 140L : 130L;
+                    nextDelay = isMessage ? 140L : 140L;
                     blinkStep = 3;
                     break;
 
                 case 3:
                 default:
                     ledStateOn = false;
-                    nextDelay = isMessage ? 1200L : 1200L;
+                    nextDelay = isMessage ? 1100L : 1100L;
                     blinkStep = 0;
                     break;
             }
@@ -117,6 +120,8 @@ public class LedOverlayService extends Service {
     private void reloadSettingsFromPrefs() {
         SharedPreferences prefs = getSharedPreferences(MainActivity.PREFS_NAME, MODE_PRIVATE);
         ledPositionIndex = prefs.getInt(MainActivity.KEY_POS, 0);
+        customXPct = Math.max(0, Math.min(100, prefs.getInt(MainActivity.KEY_CUSTOM_X_PCT, 15)));
+        customYPct = Math.max(0, Math.min(100, prefs.getInt(MainActivity.KEY_CUSTOM_Y_PCT, 3)));
         String hex = prefs.getString(MainActivity.KEY_COLOR_STANDBY, DEFAULT_STANDBY_HEX);
         standbyColor = parseSafeColor(hex, DEFAULT_STANDBY_HEX);
     }
@@ -159,8 +164,9 @@ public class LedOverlayService extends Service {
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                             | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
                             | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                            | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
                             | WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED,
-                    PixelFormat.OPAQUE
+                    PixelFormat.TRANSLUCENT
             );
             params.gravity = Gravity.TOP | Gravity.START;
 
@@ -255,22 +261,46 @@ public class LedOverlayService extends Service {
             return dm.widthPixels;
         }
 
+        private int getActualHeight() {
+            int h = getHeight();
+            if (h > 0) return h;
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            return dm.heightPixels;
+        }
+
+        private float getTopAnchorY() {
+            float topInset = 0f;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && getRootWindowInsets() != null) {
+                topInset = getRootWindowInsets().getInsets(WindowInsets.Type.statusBars()).top;
+            }
+            if (topInset <= 0f) {
+                int resId = getResources().getIdentifier("status_bar_height", "dimen", "android");
+                if (resId > 0) {
+                    topInset = getResources().getDimensionPixelSize(resId);
+                }
+            }
+            if (topInset <= 0f) {
+                topInset = 36f;
+            }
+            return Math.max(16f, topInset + 14f);
+        }
+
         private float resolveCenterX(int width) {
             switch (ledPositionIndex) {
                 case 1:
-                    return 120f + offsetX;          // Kiri Atas
+                    return 72f + offsetX;
                 case 2:
-                    return (width / 2f) + offsetX;  // Tengah Atas
+                    return (width / 2f) + offsetX;
                 case 0:
                 default:
-                    return width - 120f + offsetX;  // Kanan Atas
+                    return width - 72f + offsetX;
             }
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            canvas.drawColor(Color.BLACK);
+            canvas.drawColor(Color.TRANSPARENT);
 
             if (!ledStateOn) return;
 
@@ -278,16 +308,30 @@ public class LedOverlayService extends Service {
                     ? LedNotificationService.activeLedColor
                     : standbyColor;
 
-            float cx = resolveCenterX(getActualWidth());
-            float cy = 120f + offsetY;
+            int width = getActualWidth();
+            int height = getActualHeight();
+
+            float rawX;
+            float rawY;
+
+            if (ledPositionIndex == 3) {
+                rawX = (width * (customXPct / 100f)) + offsetX;
+                rawY = (height * (customYPct / 100f)) + offsetY;
+            } else {
+                rawX = resolveCenterX(width);
+                rawY = getTopAnchorY() + offsetY;
+            }
+
+            float cx = Math.max(12f, Math.min(width - 12f, rawX));
+            float cy = Math.max(12f, Math.min(height - 12f, rawY));
 
             glowPaint.setColor(color);
-            glowPaint.setAlpha(70);
-            canvas.drawCircle(cx, cy, 26f, glowPaint);
+            glowPaint.setAlpha(85);
+            canvas.drawCircle(cx, cy, 24f, glowPaint);
 
             dotPaint.setColor(color);
             dotPaint.setAlpha(255);
-            canvas.drawCircle(cx, cy, 12f, dotPaint);
+            canvas.drawCircle(cx, cy, 11f, dotPaint);
         }
     }
 }
