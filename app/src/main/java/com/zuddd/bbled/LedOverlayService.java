@@ -29,6 +29,8 @@ public class LedOverlayService extends Service {
     private boolean isOverlayShowing = false;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    // 0: nyala blink 1, 1: mati jeda pendek, 2: nyala blink 2, 3: mati jeda panjang
+    private int blinkStep = 0;
     private boolean ledStateOn = false;
     private int offsetX = 0;
     private int offsetY = 0;
@@ -54,22 +56,44 @@ public class LedOverlayService extends Service {
         public void run() {
             if (!isOverlayShowing) return;
 
-            ledStateOn = !ledStateOn;
+            boolean isMessage = LedNotificationService.hasUnreadMessage;
+            long nextDelay;
 
-            if (ledStateOn) {
-                offsetX = random.nextInt(16) - 8;
-                offsetY = random.nextInt(16) - 8;
+            switch (blinkStep) {
+                case 0:
+                    // Kedipan pertama nyala
+                    ledStateOn = true;
+                    offsetX = random.nextInt(16) - 8;
+                    offsetY = random.nextInt(16) - 8;
+                    nextDelay = isMessage ? 140L : 110L;
+                    blinkStep = 1;
+                    break;
+
+                case 1:
+                    // Jeda mati singkat sebelum kedipan kedua
+                    ledStateOn = false;
+                    nextDelay = isMessage ? 140L : 130L;
+                    blinkStep = 2;
+                    break;
+
+                case 2:
+                    // Kedipan kedua nyala (pakai offset yang sama agar pasangan double-blink rapi)
+                    ledStateOn = true;
+                    nextDelay = isMessage ? 140L : 110L;
+                    blinkStep = 3;
+                    break;
+
+                case 3:
+                default:
+                    // Jeda mati panjang sebelum siklus double-blink berikutnya
+                    ledStateOn = false;
+                    nextDelay = isMessage ? 1200L : 4500L;
+                    blinkStep = 0;
+                    break;
             }
 
             if (ledView != null) {
                 ledView.invalidate();
-            }
-
-            long nextDelay;
-            if (LedNotificationService.hasUnreadMessage) {
-                nextDelay = ledStateOn ? 250 : 1200;
-            } else {
-                nextDelay = ledStateOn ? 150 : 4500;
             }
 
             handler.postDelayed(this, nextDelay);
@@ -95,6 +119,13 @@ public class LedOverlayService extends Service {
         ledPositionIndex = prefs.getInt(MainActivity.KEY_POS, 0);
     }
 
+    private void resetBlinkCycle() {
+        handler.removeCallbacks(blinkRunnable);
+        blinkStep = 0;
+        ledStateOn = false;
+        handler.post(blinkRunnable);
+    }
+
     private void showLedOverlay() {
         if (isOverlayShowing) return;
 
@@ -117,8 +148,7 @@ public class LedOverlayService extends Service {
 
         windowManager.addView(ledView, params);
         isOverlayShowing = true;
-        ledStateOn = false;
-        handler.post(blinkRunnable);
+        resetBlinkCycle();
     }
 
     private void hideLedOverlay() {
@@ -149,9 +179,7 @@ public class LedOverlayService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         reloadPositionFromPrefs();
         if (intent != null && "UPDATE_LED".equals(intent.getAction()) && isOverlayShowing) {
-            handler.removeCallbacks(blinkRunnable);
-            ledStateOn = false;
-            handler.post(blinkRunnable);
+            resetBlinkCycle();
         }
         return START_STICKY;
     }
