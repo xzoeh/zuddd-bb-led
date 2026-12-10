@@ -10,6 +10,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.Toast;
 
@@ -17,6 +18,8 @@ public class MainActivity extends Activity {
 
     public static final String PREFS_NAME = "zuddd_bb_prefs";
     public static final String KEY_POS = "led_position";
+    public static final String KEY_CUSTOM_X_PCT = "custom_x_pct";
+    public static final String KEY_CUSTOM_Y_PCT = "custom_y_pct";
     public static final String KEY_COLOR_STANDBY = "color_standby";
     public static final String KEY_COLOR_WA = "color_wa";
     public static final String KEY_COLOR_GMAIL = "color_gmail";
@@ -26,7 +29,8 @@ public class MainActivity extends Activity {
     private static final String[] POSITIONS = {
             "Kanan Atas",
             "Kiri Atas",
-            "Tengah Atas"
+            "Tengah Atas",
+            "Kustom (Bebas X/Y)"
     };
 
     private static final String[] COLOR_NAMES = {
@@ -52,6 +56,7 @@ public class MainActivity extends Activity {
     };
 
     private Spinner spPosition;
+    private EditText etCustomX, etCustomY;
     private Spinner spColorStandby, spColorWa, spColorGmail, spColorTg, spColorSms;
 
     @Override
@@ -67,6 +72,9 @@ public class MainActivity extends Activity {
         Button btnResetStandby = findViewById(R.id.btnResetStandby);
 
         spPosition = findViewById(R.id.spPosition);
+        etCustomX = findViewById(R.id.etCustomX);
+        etCustomY = findViewById(R.id.etCustomY);
+
         spColorStandby = findViewById(R.id.spColorStandby);
         spColorWa = findViewById(R.id.spColorWa);
         spColorGmail = findViewById(R.id.spColorGmail);
@@ -166,6 +174,11 @@ public class MainActivity extends Activity {
             spPosition.setSelection(posIndex);
         }
 
+        int savedX = clampPercent(prefs.getInt(KEY_CUSTOM_X_PCT, 15));
+        int savedY = clampPercent(prefs.getInt(KEY_CUSTOM_Y_PCT, 3));
+        etCustomX.setText(String.valueOf(savedX));
+        etCustomY.setText(String.valueOf(savedY));
+
         spColorStandby.setSelection(findColorIndex(prefs.getString(KEY_COLOR_STANDBY, "#00AA22"), 1));
         spColorWa.setSelection(findColorIndex(prefs.getString(KEY_COLOR_WA, "#00FF33"), 0));
         spColorGmail.setSelection(findColorIndex(prefs.getString(KEY_COLOR_GMAIL, "#FF1111"), 2));
@@ -174,6 +187,9 @@ public class MainActivity extends Activity {
     }
 
     private void saveSettings() {
+        int customX = parsePercentInput(etCustomX.getText().toString().trim(), 15);
+        int customY = parsePercentInput(etCustomY.getText().toString().trim(), 3);
+
         String standbyHex = getHexAtIndex(spColorStandby.getSelectedItemPosition(), "#00AA22");
         String waHex = getHexAtIndex(spColorWa.getSelectedItemPosition(), "#00FF33");
         String gmailHex = getHexAtIndex(spColorGmail.getSelectedItemPosition(), "#FF1111");
@@ -183,12 +199,17 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         prefs.edit()
                 .putInt(KEY_POS, spPosition.getSelectedItemPosition())
+                .putInt(KEY_CUSTOM_X_PCT, customX)
+                .putInt(KEY_CUSTOM_Y_PCT, customY)
                 .putString(KEY_COLOR_STANDBY, standbyHex)
                 .putString(KEY_COLOR_WA, waHex)
                 .putString(KEY_COLOR_GMAIL, gmailHex)
                 .putString(KEY_COLOR_TG, tgHex)
                 .putString(KEY_COLOR_SMS, smsHex)
                 .apply();
+
+        etCustomX.setText(String.valueOf(customX));
+        etCustomY.setText(String.valueOf(customY));
 
         Intent intent = new Intent(this, LedOverlayService.class);
         intent.setAction("UPDATE_LED");
@@ -199,6 +220,19 @@ public class MainActivity extends Activity {
         }
 
         Toast.makeText(this, "Pengaturan posisi & warna tersimpan", Toast.LENGTH_SHORT).show();
+    }
+
+    private int parsePercentInput(String raw, int fallback) {
+        if (raw.isEmpty()) return fallback;
+        try {
+            return clampPercent(Integer.parseInt(raw));
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
+    }
+
+    private int clampPercent(int value) {
+        return Math.max(0, Math.min(100, value));
     }
 
     private int findColorIndex(String hex, int defaultIndex) {
