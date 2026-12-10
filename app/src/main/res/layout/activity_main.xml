@@ -57,14 +57,30 @@
             android:background="#222222"
             android:layout_marginBottom="20dp" />
 
-        <!-- Pengaturan Warna per Aplikasi -->
+        <!-- Pengaturan Warna per Mode & Aplikasi -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Warna LED per Aplikasi (HEX)"
+            android:text="Warna LED per Mode &amp; Aplikasi (HEX)"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold"
+            android:layout_marginBottom="10dp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Standby (Tidak ada pesan)"
+            android:textColor="#CCCCCC" />
+        <EditText
+            android:id="@+id/etColorStandby"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="#005511"
+            android:textColorHint="#666666"
+            android:textColor="#FFFFFF"
+            android:background="#222222"
+            android:padding="10dp"
             android:layout_marginBottom="10dp" />
 
         <TextView
@@ -76,6 +92,8 @@
             android:id="@+id/etColorWa"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="#00FF33"
+            android:textColorHint="#666666"
             android:textColor="#FFFFFF"
             android:background="#222222"
             android:padding="10dp"
@@ -90,6 +108,8 @@
             android:id="@+id/etColorGmail"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="#FF1111"
+            android:textColorHint="#666666"
             android:textColor="#FFFFFF"
             android:background="#222222"
             android:padding="10dp"
@@ -104,6 +124,8 @@
             android:id="@+id/etColorTg"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="#00BFFF"
+            android:textColorHint="#666666"
             android:textColor="#FFFFFF"
             android:background="#222222"
             android:padding="10dp"
@@ -118,6 +140,8 @@
             android:id="@+id/etColorSms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:hint="#FFCC00"
+            android:textColorHint="#666666"
             android:textColor="#FFFFFF"
             android:background="#222222"
             android:padding="10dp"
