@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowManager;
@@ -25,7 +26,7 @@ import java.util.Random;
 
 public class LedOverlayService extends Service {
 
-    private static final String DEFAULT_STANDBY_HEX = "#005511";
+    private static final String DEFAULT_STANDBY_HEX = "#00AA22";
 
     private WindowManager windowManager;
     private LedCanvasView ledView;
@@ -67,26 +68,26 @@ public class LedOverlayService extends Service {
                     ledStateOn = true;
                     offsetX = random.nextInt(16) - 8;
                     offsetY = random.nextInt(16) - 8;
-                    nextDelay = isMessage ? 140L : 110L;
+                    nextDelay = isMessage ? 140L : 130L;
                     blinkStep = 1;
                     break;
 
                 case 1:
                     ledStateOn = false;
-                    nextDelay = isMessage ? 140L : 130L;
+                    nextDelay = isMessage ? 140L : 140L;
                     blinkStep = 2;
                     break;
 
                 case 2:
                     ledStateOn = true;
-                    nextDelay = isMessage ? 140L : 110L;
+                    nextDelay = isMessage ? 140L : 130L;
                     blinkStep = 3;
                     break;
 
                 case 3:
                 default:
                     ledStateOn = false;
-                    nextDelay = isMessage ? 1200L : 4500L;
+                    nextDelay = isMessage ? 1200L : 1200L;
                     blinkStep = 0;
                     break;
             }
@@ -247,15 +248,22 @@ public class LedOverlayService extends Service {
             super(context);
         }
 
+        private int getActualWidth() {
+            int w = getWidth();
+            if (w > 0) return w;
+            DisplayMetrics dm = getResources().getDisplayMetrics();
+            return dm.widthPixels;
+        }
+
         private float resolveCenterX(int width) {
             switch (ledPositionIndex) {
                 case 1:
-                    return 140f + offsetX;
+                    return 120f + offsetX;          // Kiri Atas
                 case 2:
-                    return (width / 2f) + offsetX;
+                    return (width / 2f) + offsetX;  // Tengah Atas
                 case 0:
                 default:
-                    return width - 140f + offsetX;
+                    return width - 120f + offsetX;  // Kanan Atas
             }
         }
 
@@ -270,16 +278,16 @@ public class LedOverlayService extends Service {
                     ? LedNotificationService.activeLedColor
                     : standbyColor;
 
-            float cx = resolveCenterX(getWidth());
-            float cy = 130f + offsetY;
+            float cx = resolveCenterX(getActualWidth());
+            float cy = 120f + offsetY;
 
             glowPaint.setColor(color);
             glowPaint.setAlpha(70);
-            canvas.drawCircle(cx, cy, 22f, glowPaint);
+            canvas.drawCircle(cx, cy, 26f, glowPaint);
 
             dotPaint.setColor(color);
             dotPaint.setAlpha(255);
-            canvas.drawCircle(cx, cy, 10f, dotPaint);
+            canvas.drawCircle(cx, cy, 12f, dotPaint);
         }
     }
 }
