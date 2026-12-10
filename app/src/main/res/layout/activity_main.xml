@@ -152,6 +152,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Simpan Posisi &amp; Warna LED" />
+        
+        <Button
+            android:id="@+id/btnTestMsg"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Tes LED Pesan Masuk (Simulasi)"
+            android:layout_marginTop="10dp"
+            android:layout_marginBottom="10dp" />
+
+        <Button
+            android:id="@+id/btnResetStandby"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Kembalikan ke Mode Standby" />
 
     </LinearLayout>
 </ScrollView>
