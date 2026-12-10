@@ -18,6 +18,7 @@ public class MainActivity extends Activity {
 
     public static final String PREFS_NAME = "zuddd_bb_prefs";
     public static final String KEY_POS = "led_position";
+    public static final String KEY_COLOR_STANDBY = "color_standby";
     public static final String KEY_COLOR_WA = "color_wa";
     public static final String KEY_COLOR_GMAIL = "color_gmail";
     public static final String KEY_COLOR_TG = "color_tg";
@@ -30,7 +31,7 @@ public class MainActivity extends Activity {
     };
 
     private Spinner spPosition;
-    private EditText etColorWa, etColorGmail, etColorTg, etColorSms;
+    private EditText etColorStandby, etColorWa, etColorGmail, etColorTg, etColorSms;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,8 +42,11 @@ public class MainActivity extends Activity {
         Button btnNotif = findViewById(R.id.btnNotif);
         Button btnStart = findViewById(R.id.btnStart);
         Button btnSave = findViewById(R.id.btnSave);
+        Button btnTestMsg = findViewById(R.id.btnTestMsg);
+        Button btnResetStandby = findViewById(R.id.btnResetStandby);
 
         spPosition = findViewById(R.id.spPosition);
+        etColorStandby = findViewById(R.id.etColorStandby);
         etColorWa = findViewById(R.id.etColorWa);
         etColorGmail = findViewById(R.id.etColorGmail);
         etColorTg = findViewById(R.id.etColorTg);
@@ -82,6 +86,47 @@ public class MainActivity extends Activity {
         });
 
         btnSave.setOnClickListener(v -> saveSettings());
+
+        btnTestMsg.setOnClickListener(v -> {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Aktifkan Izin Tampil di Atas Aplikasi dulu!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            String waHex = normalizeHex(etColorWa.getText().toString().trim(), "#00FF33");
+            int testColor;
+            try {
+                testColor = Color.parseColor(waHex);
+            } catch (IllegalArgumentException e) {
+                testColor = Color.parseColor("#00FF33");
+            }
+
+            LedNotificationService.activeLedColor = testColor;
+            LedNotificationService.hasUnreadMessage = true;
+
+            Intent intent = new Intent(this, LedOverlayService.class);
+            intent.setAction("TEST_LED");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            Toast.makeText(this, "Mode tes pesan aktif. Kunci layar untuk melihat LED.", Toast.LENGTH_SHORT).show();
+        });
+
+        btnResetStandby.setOnClickListener(v -> {
+            LedNotificationService.hasUnreadMessage = false;
+            LedNotificationService.activeLedColor = Color.TRANSPARENT;
+
+            Intent intent = new Intent(this, LedOverlayService.class);
+            intent.setAction("UPDATE_LED");
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(intent);
+            } else {
+                startService(intent);
+            }
+            Toast.makeText(this, "Dikembalikan ke mode Standby.", Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void loadSavedSettings() {
@@ -90,6 +135,7 @@ public class MainActivity extends Activity {
         if (posIndex >= 0 && posIndex < POSITIONS.length) {
             spPosition.setSelection(posIndex);
         }
+        etColorStandby.setText(prefs.getString(KEY_COLOR_STANDBY, "#005511"));
         etColorWa.setText(prefs.getString(KEY_COLOR_WA, "#00FF33"));
         etColorGmail.setText(prefs.getString(KEY_COLOR_GMAIL, "#FF1111"));
         etColorTg.setText(prefs.getString(KEY_COLOR_TG, "#00BFFF"));
@@ -97,12 +143,14 @@ public class MainActivity extends Activity {
     }
 
     private void saveSettings() {
+        String standbyHex = normalizeHex(etColorStandby.getText().toString().trim(), "#005511");
         String waHex = normalizeHex(etColorWa.getText().toString().trim(), "#00FF33");
         String gmailHex = normalizeHex(etColorGmail.getText().toString().trim(), "#FF1111");
         String tgHex = normalizeHex(etColorTg.getText().toString().trim(), "#00BFFF");
         String smsHex = normalizeHex(etColorSms.getText().toString().trim(), "#FFCC00");
 
         try {
+            Color.parseColor(standbyHex);
             Color.parseColor(waHex);
             Color.parseColor(gmailHex);
             Color.parseColor(tgHex);
@@ -115,12 +163,14 @@ public class MainActivity extends Activity {
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         prefs.edit()
                 .putInt(KEY_POS, spPosition.getSelectedItemPosition())
+                .putString(KEY_COLOR_STANDBY, standbyHex)
                 .putString(KEY_COLOR_WA, waHex)
                 .putString(KEY_COLOR_GMAIL, gmailHex)
                 .putString(KEY_COLOR_TG, tgHex)
                 .putString(KEY_COLOR_SMS, smsHex)
                 .apply();
 
+        etColorStandby.setText(standbyHex);
         etColorWa.setText(waHex);
         etColorGmail.setText(gmailHex);
         etColorTg.setText(tgHex);
@@ -128,7 +178,11 @@ public class MainActivity extends Activity {
 
         Intent intent = new Intent(this, LedOverlayService.class);
         intent.setAction("UPDATE_LED");
-        startService(intent);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
 
         Toast.makeText(this, "Pengaturan posisi & warna tersimpan", Toast.LENGTH_SHORT).show();
     }
