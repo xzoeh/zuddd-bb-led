@@ -40,7 +40,6 @@
             android:text="3. Aktifkan LED BlackBerry"
             android:layout_marginBottom="24dp" />
 
-        <!-- Pengaturan Posisi Titik LED -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -57,7 +56,6 @@
             android:background="#222222"
             android:layout_marginBottom="20dp" />
 
-        <!-- Pengaturan Warna per Mode & Aplikasi -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -152,7 +150,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Simpan Posisi &amp; Warna LED" />
-        
+
         <Button
             android:id="@+id/btnTestMsg"
             android:layout_width="match_parent"
