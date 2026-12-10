@@ -3,6 +3,7 @@ package com.zuddd.bbled;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
+import android.os.Build;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
@@ -78,6 +79,10 @@ public class LedNotificationService extends NotificationListenerService {
     private void notifyOverlayUpdate() {
         Intent intent = new Intent(this, LedOverlayService.class);
         intent.setAction("UPDATE_LED");
-        startService(intent);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(intent);
+        } else {
+            startService(intent);
+        }
     }
 }
