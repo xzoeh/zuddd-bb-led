@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
                 return;
             }
             Intent serviceIntent = new Intent(this, LedOverlayService.class);
+            serviceIntent.setAction("UPDATE_LED");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                 startForegroundService(serviceIntent);
             } else {
