@@ -59,7 +59,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Warna LED per Mode &amp; Aplikasi (HEX)"
+            android:text="Pilih Warna LED per Mode &amp; Aplikasi"
             android:textColor="#FFFFFF"
             android:textSize="16sp"
             android:textStyle="bold"
@@ -69,80 +69,65 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Standby (Tidak ada pesan)"
-            android:textColor="#CCCCCC" />
-        <EditText
-            android:id="@+id/etColorStandby"
+            android:textColor="#CCCCCC"
+            android:layout_marginBottom="4dp" />
+        <Spinner
+            android:id="@+id/spColorStandby"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="#005511"
-            android:textColorHint="#666666"
-            android:textColor="#FFFFFF"
+            android:layout_height="48dp"
             android:background="#222222"
-            android:padding="10dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="WhatsApp"
-            android:textColor="#CCCCCC" />
-        <EditText
-            android:id="@+id/etColorWa"
+            android:textColor="#CCCCCC"
+            android:layout_marginBottom="4dp" />
+        <Spinner
+            android:id="@+id/spColorWa"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="#00FF33"
-            android:textColorHint="#666666"
-            android:textColor="#FFFFFF"
+            android:layout_height="48dp"
             android:background="#222222"
-            android:padding="10dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Gmail"
-            android:textColor="#CCCCCC" />
-        <EditText
-            android:id="@+id/etColorGmail"
+            android:textColor="#CCCCCC"
+            android:layout_marginBottom="4dp" />
+        <Spinner
+            android:id="@+id/spColorGmail"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="#FF1111"
-            android:textColorHint="#666666"
-            android:textColor="#FFFFFF"
+            android:layout_height="48dp"
             android:background="#222222"
-            android:padding="10dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Telegram"
-            android:textColor="#CCCCCC" />
-        <EditText
-            android:id="@+id/etColorTg"
+            android:textColor="#CCCCCC"
+            android:layout_marginBottom="4dp" />
+        <Spinner
+            android:id="@+id/spColorTg"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="#00BFFF"
-            android:textColorHint="#666666"
-            android:textColor="#FFFFFF"
+            android:layout_height="48dp"
             android:background="#222222"
-            android:padding="10dp"
-            android:layout_marginBottom="10dp" />
+            android:layout_marginBottom="12dp" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="SMS / Pesan"
-            android:textColor="#CCCCCC" />
-        <EditText
-            android:id="@+id/etColorSms"
+            android:textColor="#CCCCCC"
+            android:layout_marginBottom="4dp" />
+        <Spinner
+            android:id="@+id/spColorSms"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="#FFCC00"
-            android:textColorHint="#666666"
-            android:textColor="#FFFFFF"
+            android:layout_height="48dp"
             android:background="#222222"
-            android:padding="10dp"
             android:layout_marginBottom="16dp" />
 
         <Button
